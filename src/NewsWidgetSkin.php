@@ -40,10 +40,8 @@ class NewsWidgetSkin extends GenericSkin
      */
     protected static $viewDir = '';
 
-    protected static $info = [
-        'support' => [
-            'mobile' => true,
-            'desktop' => true
-        ]
-    ];
+    /**
+     * @var bool
+     */
+    protected static bool $supportMobile = true;
 }

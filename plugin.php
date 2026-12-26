@@ -16,8 +16,6 @@
 
 namespace Xpressengine\Plugins\NewsClient;
 
-use Frontend;
-use Presenter;
 use Route;
 use XeLang;
 use Xpressengine\Plugin\AbstractPlugin;
