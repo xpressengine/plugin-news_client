@@ -6,7 +6,7 @@
     "plugin"
   ],
   "license": "LGPL-3.0-or-later",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "type": "xpressengine-plugin",
   "support": {
     "email": "developers@xpressengine.com"
@@ -46,8 +46,8 @@
     }
   },
   "require": {
-    "xpressengine/xpressengine": "^3.0.2",
-    "guzzlehttp/guzzle": "~6.1"
+    "xpressengine/xpressengine": "^3.2.1",
+    "guzzlehttp/guzzle": "^7.2"
   },
   "autoload": {
     "psr-4": {
