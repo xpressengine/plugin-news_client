@@ -24,6 +24,8 @@ use Xpressengine\Config\ConfigManager;
 use Xpressengine\Plugin\PluginEntity;
 use Xpressengine\Plugin\PluginHandler;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\GuzzleException;
+use UnexpectedValueException;
 
 /**
  * Handler
@@ -47,7 +49,7 @@ class Handler
 
     protected $request;
 
-    protected $domain = 'http://news.xpressengine.io';
+    protected $domain = 'https://news.xpressengine.io';
 
     protected $cacheKey = 'news_client::report';
     protected $configKey = 'news_client';
@@ -80,21 +82,31 @@ class Handler
     /**
      * get data
      *
-     * @return mixed
-     * @throws \Exception
+     * @return object
      */
     public function getData()
     {
         if (!$this->cache->has($this->cacheKey)) {
             $this->cache->put($this->cacheKey, true, $this->interval);
-            $this->sendCoreVersion();
 
-            if ($this->isAgree()) {
-                $this->sendInformation();
+            try {
+                $this->sendCoreVersion();
+
+                if ($this->isAgree()) {
+                    $this->sendInformation();
+                }
+            } catch (GuzzleException | UnexpectedValueException $e) {
+                report($e);
             }
         }
 
-        return $this->getNewsData();
+        try {
+            return $this->getNewsData();
+        } catch (GuzzleException | UnexpectedValueException $e) {
+            report($e);
+
+            return (object) ['version' => null, 'news' => []];
+        }
     }
 
     /**
@@ -119,7 +131,7 @@ class Handler
         ]);
 
         if ($response->getStatusCode() != 200) {
-            throw new \Exception;
+            throw new UnexpectedValueException('Unexpected report status: '.$response->getStatusCode());
         }
     }
 
@@ -134,7 +146,20 @@ class Handler
         $client = $this->makeClient();
         $response = $client->request('get', $this->url('news'));
 
-        return json_decode($response->getBody());
+        $data = json_decode((string) $response->getBody());
+        if (!isset($data->version, $data->news) || !is_array($data->news)) {
+            throw new UnexpectedValueException('Invalid news response.');
+        }
+
+        foreach ($data->news as $item) {
+            if (!isset($item->type, $item->title, $item->content, $item->createdAt)
+                || !is_string($item->type) || !is_string($item->title) || !is_string($item->content)
+                || !is_string($item->createdAt) || ($item->type !== 'link' && !isset($item->id))) {
+                throw new UnexpectedValueException('Invalid news item.');
+            }
+        }
+
+        return $data;
     }
 
     /**
@@ -156,7 +181,10 @@ class Handler
      */
     protected function makeClient()
     {
-        return new Client();
+        return new Client([
+            'connect_timeout' => 2,
+            'timeout' => 5,
+        ]);
     }
 
     /**
@@ -224,7 +252,7 @@ class Handler
         ]);
 
         if ($response->getStatusCode() != 200) {
-            throw new \Exception;
+            throw new UnexpectedValueException('Unexpected report status: '.$response->getStatusCode());
         }
     }
 
